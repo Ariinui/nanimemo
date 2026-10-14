@@ -17,6 +17,7 @@ const TAHITIEN_LESSON_PREFIX = 'Le Parler Tahitien — Leçon ';
 
 const EMBARK_PREFIX = 'Embark — ';
 const COURS_PREFIX = '6e ';
+const COURS_VERT_PREFIX = 'Cours — ';
 const EMBARK_CATEGORY_ORDER = ['Noms', 'Verbes', 'Adjectifs', 'Autres mots', 'Phrases'];
 
 export type FolderId = 'tahitien' | 'embark';
@@ -184,9 +185,10 @@ export default function Home({
               key={set.id}
               type="button"
               onClick={() => onOpenSet(set)}
-              className={`anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow${set.title.startsWith(COURS_PREFIX) ? ' flex items-center gap-3' : ''}`}
+              className={`anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow${set.title.startsWith(COURS_PREFIX) || set.title.startsWith(COURS_VERT_PREFIX) ? ' flex items-center gap-3' : ''}`}
             >
               {set.title.startsWith(COURS_PREFIX) && <BookOpen className="h-5 w-5 shrink-0 text-blue-500" />}
+              {set.title.startsWith(COURS_VERT_PREFIX) && <BookOpen className="h-5 w-5 shrink-0 text-green-500" />}
               <div>
                 <p className="font-semibold">{set.title}</p>
                 {set.description && <p className="mt-1 text-sm text-muted-foreground">{set.description}</p>}
