@@ -33,6 +33,19 @@ function embarkSortKey(title: string): number {
   return (cat === -1 ? EMBARK_CATEGORY_ORDER.length : cat) * 1000 + parseInt(m[2], 10);
 }
 
+function createdTime(set: VocabSet): number {
+  return Date.parse(set.created_at);
+}
+
+/** Date du set le plus récent d'un dossier : sert à le placer dans la liste. */
+function newestTime(list: VocabSet[]): number {
+  return Math.max(...list.map(createdTime));
+}
+
+type HomeEntry =
+  | { kind: 'set'; time: number; set: VocabSet }
+  | { kind: 'folder'; time: number; folder: FolderId; title: string; count: string };
+
 interface HomeProps {
   userId: string;
   onOpenSet: (set: VocabSet) => void;
@@ -95,6 +108,27 @@ export default function Home({
     (s) => !s.title.startsWith(TAHITIEN_LESSON_PREFIX) && !s.title.startsWith(EMBARK_PREFIX),
   );
 
+  const entries: HomeEntry[] = otherSets.map((set) => ({ kind: 'set', time: createdTime(set), set }));
+  if (tahitienSets.length > 0) {
+    entries.push({
+      kind: 'folder',
+      time: newestTime(tahitienSets),
+      folder: 'tahitien',
+      title: 'Apprendre le tahitien',
+      count: `${tahitienSets.length} leçons`,
+    });
+  }
+  if (embarkSets.length > 0) {
+    entries.push({
+      kind: 'folder',
+      time: newestTime(embarkSets),
+      folder: 'embark',
+      title: 'Embark',
+      count: `${embarkSets.length} sets`,
+    });
+  }
+  entries.sort((a, b) => b.time - a.time);
+
   if (openFolder) {
     const folderSets = openFolder === 'embark' ? embarkSets : tahitienSets;
     const folderTitle = openFolder === 'embark' ? 'Embark' : 'Apprendre le tahitien';
@@ -154,47 +188,40 @@ export default function Home({
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {tahitienSets.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onOpenFolderChange('tahitien')}
-              className="flex items-center gap-3 anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow"
-            >
-              <BookOpen className="h-5 w-5 shrink-0 text-muted-foreground" />
-              <div>
-                <p className="font-semibold">Apprendre le tahitien</p>
-                <p className="mt-1 text-sm text-muted-foreground">{tahitienSets.length} leçons</p>
-              </div>
-            </button>
-          )}
-          {embarkSets.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onOpenFolderChange('embark')}
-              className="flex items-center gap-3 anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow"
-            >
-              <BookOpen className="h-5 w-5 shrink-0 text-muted-foreground" />
-              <div>
-                <p className="font-semibold">Embark</p>
-                <p className="mt-1 text-sm text-muted-foreground">{embarkSets.length} sets</p>
-              </div>
-            </button>
-          )}
-          {otherSets.map((set) => (
-            <button
-              key={set.id}
-              type="button"
-              onClick={() => onOpenSet(set)}
-              className={`anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow${set.title.startsWith(COURS_PREFIX) || set.title.startsWith(COURS_VERT_PREFIX) ? ' flex items-center gap-3' : ''}`}
-            >
-              {set.title.startsWith(COURS_PREFIX) && <BookOpen className="h-5 w-5 shrink-0 text-blue-500" />}
-              {set.title.startsWith(COURS_VERT_PREFIX) && <BookOpen className="h-5 w-5 shrink-0 text-green-500" />}
-              <div>
-                <p className="font-semibold">{set.title}</p>
-                {set.description && <p className="mt-1 text-sm text-muted-foreground">{set.description}</p>}
-              </div>
-            </button>
-          ))}
+          {entries.map((entry) => {
+            if (entry.kind === 'folder') {
+              return (
+                <button
+                  key={entry.folder}
+                  type="button"
+                  onClick={() => onOpenFolderChange(entry.folder)}
+                  className="flex items-center gap-3 anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow"
+                >
+                  <BookOpen className="h-5 w-5 shrink-0 text-muted-foreground" />
+                  <div>
+                    <p className="font-semibold">{entry.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{entry.count}</p>
+                  </div>
+                </button>
+              );
+            }
+            const { set } = entry;
+            return (
+              <button
+                key={set.id}
+                type="button"
+                onClick={() => onOpenSet(set)}
+                className={`anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow${set.title.startsWith(COURS_PREFIX) || set.title.startsWith(COURS_VERT_PREFIX) ? ' flex items-center gap-3' : ''}`}
+              >
+                {set.title.startsWith(COURS_PREFIX) && <BookOpen className="h-5 w-5 shrink-0 text-blue-500" />}
+                {set.title.startsWith(COURS_VERT_PREFIX) && <BookOpen className="h-5 w-5 shrink-0 text-green-500" />}
+                <div>
+                  <p className="font-semibold">{set.title}</p>
+                  {set.description && <p className="mt-1 text-sm text-muted-foreground">{set.description}</p>}
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
 
