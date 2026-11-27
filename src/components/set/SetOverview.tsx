@@ -15,10 +15,12 @@ import {
   Pencil,
   Plus,
   Shuffle,
+  SmilePlus,
   Star,
   Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import SetIcon from '@/components/set/SetIcon';
 import PreviewCarousel from '@/components/set/PreviewCarousel';
 import ProgressSummary from '@/components/set/ProgressSummary';
 import ReviewPreview from '@/components/set/ReviewPreview';
@@ -66,6 +68,7 @@ interface SetOverviewProps {
   onRemoveImage: (card: VocabCard) => void;
   onDeleteCard: (card: VocabCard) => void;
   onDeleteSet: () => void;
+  onChangeIcon: () => void;
 }
 
 const menuItem =
@@ -85,6 +88,7 @@ export default function SetOverview({
   onRemoveImage,
   onDeleteCard,
   onDeleteSet,
+  onChangeIcon,
 }: SetOverviewProps) {
   const [menu, setMenu] = useState<MenuName | null>(null);
   const [editing, setEditing] = useState(false);
@@ -200,6 +204,10 @@ export default function SetOverview({
                 <Plus className="h-5 w-5" />
                 Importer des termes
               </button>
+              <button type="button" role="menuitem" className={menuItem} onClick={() => { closeMenu(); onChangeIcon(); }}>
+                <SmilePlus className="h-5 w-5" />
+                Changer l'icône
+              </button>
               {needingImageCount > 0 && (
                 <button type="button" role="menuitem" className={menuItem} onClick={() => { closeMenu(); onAddImages(); }}>
                   <ImagePlus className="h-5 w-5" />
@@ -223,7 +231,10 @@ export default function SetOverview({
         <>
           {hasCards && <PreviewCarousel cards={cards} onOpenCards={() => onOpenMode('cards')} />}
 
-          <h1 className="mt-6 break-words text-2xl font-black leading-tight tracking-tight">{set.title}</h1>
+          <div className="mt-6 flex items-center gap-3">
+            <SetIcon icon={set.icon} />
+            <h1 className="min-w-0 break-words text-2xl font-black leading-tight tracking-tight">{set.title}</h1>
+          </div>
           <p className="mt-2 flex items-center gap-2.5 text-base text-muted-foreground">
             <span className="bg-brand-gradient flex h-7 w-7 items-center justify-center rounded-full">
               <BrainCircuit className="h-4 w-4 text-white" />

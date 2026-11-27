@@ -3,6 +3,8 @@ export interface VocabSet {
   user_id: string;
   title: string;
   description: string | null;
+  /** « book:<couleur> », un emoji, ou null — voir lib/setIcon.ts. */
+  icon: string | null;
   lesson: SetLesson | null;
   created_at: string;
   updated_at: string;

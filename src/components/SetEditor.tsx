@@ -8,6 +8,7 @@ import MatchMode from '@/components/MatchMode';
 import LessonMode from '@/components/LessonMode';
 import ImageWizard from '@/components/ImageWizard';
 import SetOverview from '@/components/set/SetOverview';
+import IconDialog from '@/components/set/IconDialog';
 import ModeTabs, { MODE_TABS } from '@/components/study/ModeTabs';
 import { forgetCardStar, forgetSetLocalData } from '@/lib/setProgress';
 import { cardsNeedingImage, deleteCardWithImage, deleteSetWithImages, removeCardImage } from '@/lib/cardImages';
@@ -22,6 +23,8 @@ interface SetEditorProps {
 
 export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
   const [lesson, setLesson] = useState(set.lesson);
+  const [icon, setIcon] = useState(set.icon);
+  const [iconOpen, setIconOpen] = useState(false);
   const [cards, setCards] = useState<VocabCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState<Map<string, VocabProgress>>(new Map());
@@ -135,7 +138,7 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
   return (
     <>
       <SetOverview
-        set={set}
+        set={{ ...set, icon }}
         cards={cards}
         loading={loading}
         progress={progress}
@@ -148,7 +151,12 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
         onRemoveImage={removeImage}
         onDeleteCard={handleDeleteCard}
         onDeleteSet={handleDeleteSet}
+        onChangeIcon={() => setIconOpen(true)}
       />
+
+      {iconOpen && (
+        <IconDialog setId={set.id} current={icon} onSaved={setIcon} onClose={() => setIconOpen(false)} />
+      )}
 
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} onImport={handleImport} />
 

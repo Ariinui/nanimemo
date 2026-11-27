@@ -10,14 +10,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import IconPicker from '@/components/set/IconPicker';
+import SetIcon from '@/components/set/SetIcon';
 import { createSet, fetchSets } from '@/lib/vocabApi';
 import type { VocabSet } from '@/types/vocab';
 
 const TAHITIEN_LESSON_PREFIX = 'Le Parler Tahitien — Leçon ';
 
 const EMBARK_PREFIX = 'Embark — ';
-const COURS_PREFIX = '6e ';
-const COURS_VERT_PREFIX = 'Cours — ';
 const EMBARK_CATEGORY_ORDER = ['Noms', 'Verbes', 'Adjectifs', 'Autres mots', 'Phrases'];
 
 export type FolderId = 'tahitien' | 'embark';
@@ -63,6 +63,7 @@ export default function Home({
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
+  const [newIcon, setNewIcon] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
   const load = async () => {
@@ -86,9 +87,10 @@ export default function Home({
     if (!newTitle.trim()) return;
     setCreating(true);
     try {
-      const set = await createSet(userId, newTitle.trim(), null);
+      const set = await createSet(userId, newTitle.trim(), null, newIcon);
       setCreateOpen(false);
       setNewTitle('');
+      setNewIcon(null);
       setSets((prev) => [set, ...prev]);
       onOpenSet(set);
     } catch {
@@ -146,10 +148,13 @@ export default function Home({
               key={set.id}
               type="button"
               onClick={() => onOpenSet(set)}
-              className="anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow"
+              className="flex items-center gap-3 anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow"
             >
-              <p className="font-semibold">{set.title}</p>
-              {set.description && <p className="mt-1 text-sm text-muted-foreground">{set.description}</p>}
+              <SetIcon icon={set.icon} />
+              <div className="min-w-0">
+                <p className="font-semibold">{set.title}</p>
+                {set.description && <p className="mt-1 text-sm text-muted-foreground">{set.description}</p>}
+              </div>
             </button>
           ))}
         </div>
@@ -211,11 +216,10 @@ export default function Home({
                 key={set.id}
                 type="button"
                 onClick={() => onOpenSet(set)}
-                className={`anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow${set.title.startsWith(COURS_PREFIX) || set.title.startsWith(COURS_VERT_PREFIX) ? ' flex items-center gap-3' : ''}`}
+                className="flex items-center gap-3 anim-fade-up rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-glow"
               >
-                {set.title.startsWith(COURS_PREFIX) && <BookOpen className="h-5 w-5 shrink-0 text-blue-500" />}
-                {set.title.startsWith(COURS_VERT_PREFIX) && <BookOpen className="h-5 w-5 shrink-0 text-green-500" />}
-                <div>
+                <SetIcon icon={set.icon} />
+                <div className="min-w-0">
                   <p className="font-semibold">{set.title}</p>
                   {set.description && <p className="mt-1 text-sm text-muted-foreground">{set.description}</p>}
                 </div>
@@ -237,6 +241,7 @@ export default function Home({
             placeholder="Titre du set"
             onKeyDown={(e) => { if (e.key === 'Enter') void handleCreate(); }}
           />
+          <IconPicker key={String(createOpen)} value={newIcon} onChange={setNewIcon} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateOpen(false)}>Annuler</Button>
             <Button onClick={handleCreate} disabled={!newTitle.trim() || creating}>

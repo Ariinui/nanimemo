@@ -12,15 +12,26 @@ export async function fetchSets(userId: string): Promise<VocabSet[]> {
   return data as VocabSet[];
 }
 
-export async function createSet(userId: string, title: string, description: string | null): Promise<VocabSet> {
+export async function createSet(
+  userId: string,
+  title: string,
+  description: string | null,
+  icon: string | null,
+): Promise<VocabSet> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from('vocab_sets')
-    .insert({ user_id: userId, title, description })
+    .insert({ user_id: userId, title, description, icon })
     .select()
     .single();
   if (error) throw error;
   return data as VocabSet;
+}
+
+export async function updateSetIcon(setId: string, icon: string | null): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.from('vocab_sets').update({ icon }).eq('id', setId);
+  if (error) throw error;
 }
 
 export async function updateSetLesson(setId: string, lesson: SetLesson): Promise<void> {
