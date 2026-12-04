@@ -11,7 +11,7 @@ import SetOverview from '@/components/set/SetOverview';
 import IconDialog from '@/components/set/IconDialog';
 import ModeTabs, { MODE_TABS } from '@/components/study/ModeTabs';
 import { forgetCardStar, forgetSetLocalData } from '@/lib/setProgress';
-import { cardsNeedingImage, deleteCardWithImage, deleteSetWithImages, removeCardImage } from '@/lib/cardImages';
+import { cardsNeedingImage, deleteCardWithImage, deleteSetWithImages, removeCardImage, removeImagesFromCards } from '@/lib/cardImages';
 import { fetchCards, fetchProgress, insertCards } from '@/lib/vocabApi';
 import type { VocabCard, VocabProgress, VocabSet, StudyMode } from '@/types/vocab';
 
@@ -101,6 +101,20 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
     }
   };
 
+  const removeAllImages = async () => {
+    const withImage = cards.filter((c) => c.image_url);
+    if (withImage.length === 0) return;
+    if (!window.confirm(`Retirer les images des ${withImage.length} carte(s) de ce set ? Les cartes sont gardées.`)) return;
+    try {
+      const leftover = await removeImagesFromCards(withImage);
+      setCards((prev) => prev.map((c) => ({ ...c, image_url: null })));
+      toast.success(`${withImage.length} image${withImage.length !== 1 ? 's' : ''} retirée${withImage.length !== 1 ? 's' : ''}.`);
+      if (leftover > 0) toast.warning(`${leftover} fichier(s) n’ont pas pu être effacés du stockage : ils seront nettoyés automatiquement.`);
+    } catch {
+      toast.error('Impossible de retirer les images.');
+    }
+  };
+
   const handleDeleteSet = async () => {
     if (!window.confirm(`Supprimer définitivement le set "${set.title}" et ses ${cards.length} carte(s) ?`)) return;
     try {
@@ -149,6 +163,8 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
         onAddImages={() => setWizardCards(needingImage)}
         onChangeImage={(card) => setWizardCards([card])}
         onRemoveImage={removeImage}
+        imageCount={cards.filter((c) => c.image_url).length}
+        onRemoveAllImages={removeAllImages}
         onDeleteCard={handleDeleteCard}
         onDeleteSet={handleDeleteSet}
         onChangeIcon={() => setIconOpen(true)}

@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   FileCheck2,
+  ImageMinus,
   ImagePlus,
   Layers,
   ListFilter,
@@ -66,6 +67,8 @@ interface SetOverviewProps {
   onAddImages: () => void;
   onChangeImage: (card: VocabCard) => void;
   onRemoveImage: (card: VocabCard) => void;
+  imageCount: number;
+  onRemoveAllImages: () => void;
   onDeleteCard: (card: VocabCard) => void;
   onDeleteSet: () => void;
   onChangeIcon: () => void;
@@ -86,6 +89,8 @@ export default function SetOverview({
   onAddImages,
   onChangeImage,
   onRemoveImage,
+  imageCount,
+  onRemoveAllImages,
   onDeleteCard,
   onDeleteSet,
   onChangeIcon,
@@ -212,6 +217,12 @@ export default function SetOverview({
                 <button type="button" role="menuitem" className={menuItem} onClick={() => { closeMenu(); onAddImages(); }}>
                   <ImagePlus className="h-5 w-5" />
                   Ajouter les images ({needingImageCount})
+                </button>
+              )}
+              {imageCount > 0 && (
+                <button type="button" role="menuitem" className={`${menuItem} text-destructive`} onClick={() => { closeMenu(); onRemoveAllImages(); }}>
+                  <ImageMinus className="h-5 w-5" />
+                  Retirer les images ({imageCount})
                 </button>
               )}
               <button type="button" role="menuitem" className={`${menuItem} text-destructive`} onClick={() => { closeMenu(); onDeleteSet(); }}>

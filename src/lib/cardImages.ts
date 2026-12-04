@@ -173,6 +173,21 @@ async function removeCardFolders(cardIds: string[]): Promise<number> {
   return failed;
 }
 
+/**
+ * Retire les images de plusieurs cartes d'un coup : la base d'abord (image_url = null), puis les
+ * dossiers de stockage. Retourne le nombre de fichiers non supprimés (nettoyés au contrôle quotidien).
+ */
+export async function removeImagesFromCards(cards: { id: string; image_url: string | null }[]): Promise<number> {
+  const withImage = cards.filter((c) => c.image_url);
+  if (withImage.length === 0) return 0;
+  const { error } = await getSupabaseClient()
+    .from('vocab_cards')
+    .update({ image_url: null })
+    .in('id', withImage.map((c) => c.id));
+  if (error) throw error;
+  return removeCardFolders(withImage.filter((c) => isOwnImage(c.image_url)).map((c) => c.id));
+}
+
 /** Supprime une carte puis tous ses fichiers image. Retourne le nombre de fichiers non supprimés. */
 export async function deleteCardWithImage(card: { id: string }): Promise<number> {
   await deleteCard(card.id);
