@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ImageOff, ImagePlus, LoaderCircle, RefreshCw, Search, SkipForward } from 'lucide-react';
+import { ChevronLeft, ImageOff, ImagePlus, Images, LoaderCircle, RefreshCw, Search, SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import StudyTopBar from '@/components/study/StudyTopBar';
+import BulkPhotos from '@/components/BulkPhotos';
 import { ImageSaveError, saveCardImage, saveCardImageBlob } from '@/lib/cardImages';
 import {
   buildQueries,
@@ -39,8 +40,10 @@ export default function ImageWizard({ cards, onSaved, onClose }: ImageWizardProp
   const [savingId, setSavingId] = useState<number | null>(null);
   const [saveError, setSaveError] = useState('');
   const [savedUrls, setSavedUrls] = useState<Record<string, string>>({});
+  const [bulkFiles, setBulkFiles] = useState<File[] | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
+  const multiInput = useRef<HTMLInputElement>(null);
   const requestId = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -114,11 +117,11 @@ export default function ImageWizard({ cards, onSaved, onClose }: ImageWizardProp
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !bulkFiles) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, bulkFiles]);
 
   const goTo = (next: number) => {
     setIndex(next);
@@ -169,6 +172,23 @@ export default function ImageWizard({ cards, onSaved, onClose }: ImageWizardProp
           : 'Enregistrement impossible. Vérifie ta connexion et réessaie.',
       );
     }
+  };
+
+  // Plusieurs photos : réparties dans l'ordre sur la carte actuelle et les suivantes encore sans image.
+  const bulkCards = cards.slice(index).filter((c) => outcome[c.id] !== 'saved');
+  const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith('image/'));
+    e.target.value = '';
+    if (files.length > 0 && savingId === null) setBulkFiles(files);
+  };
+  const handleBulkDone = (savedIds: string[]) => {
+    setBulkFiles(null);
+    if (savedIds.length === 0) return;
+    const nextOutcome = { ...outcome };
+    savedIds.forEach((id) => (nextOutcome[id] = 'saved'));
+    setOutcome(nextOutcome);
+    const next = cards.findIndex((c, i) => i >= index && nextOutcome[c.id] !== 'saved');
+    goTo(next === -1 ? cards.length : next);
   };
 
   const handleSkip = () => {
@@ -264,16 +284,29 @@ export default function ImageWizard({ cards, onSaved, onClose }: ImageWizardProp
             </div>
 
             <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(e) => void handleFile(e)} aria-label="Choisir une photo sur cet appareil" />
+            <input ref={multiInput} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} aria-label="Choisir plusieurs photos" />
+            <div className="flex shrink-0 gap-2">
             <Button
               type="button"
               variant="outline"
-              className="h-12 shrink-0 gap-2 text-base"
+              className="h-12 min-w-0 flex-1 gap-2 px-2 text-base"
               onClick={() => fileInput.current?.click()}
               disabled={savingId !== null}
             >
               {savingId === UPLOAD_ID ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-              {savingId === UPLOAD_ID ? 'Enregistrement…' : 'Ma propre photo'}
+              {savingId === UPLOAD_ID ? 'Enregistrement…' : 'Ma photo'}
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 min-w-0 flex-1 gap-2 px-2 text-base"
+              onClick={() => multiInput.current?.click()}
+              disabled={savingId !== null}
+            >
+              <Images className="h-5 w-5" />
+              Mes photos
+            </Button>
+            </div>
 
             <div className="min-h-5 shrink-0 text-center text-xs text-muted-foreground" aria-live="polite">
               {waitSeconds > 0 && status === 'loading'
@@ -336,10 +369,21 @@ export default function ImageWizard({ cards, onSaved, onClose }: ImageWizardProp
                 <SkipForward className="h-4 w-4" />
               </Button>
             </div>
-            <p className="shrink-0 text-center text-xs text-muted-foreground">Recherche : images Pixabay · ou ta propre photo</p>
+            <p className="shrink-0 text-center text-xs text-muted-foreground">Recherche : images Pixabay · ou tes photos</p>
           </>
         )}
       </div>
+      {bulkFiles && (
+        <BulkPhotos
+          cards={bulkCards}
+          files={bulkFiles}
+          onSaved={(cardId, url) => {
+            onSaved(cardId, url);
+            setSavedUrls((m) => ({ ...m, [cardId]: url }));
+          }}
+          onDone={handleBulkDone}
+        />
+      )}
     </div>
   );
 }
