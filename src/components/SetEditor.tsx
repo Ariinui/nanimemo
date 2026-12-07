@@ -21,9 +21,10 @@ interface SetEditorProps {
   set: VocabSet;
   userId: string;
   onBack: () => void;
+  reviewCardIds?: string[];
 }
 
-export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
+export default function SetEditor({ set, userId, onBack, reviewCardIds }: SetEditorProps) {
   const [lesson, setLesson] = useState(set.lesson);
   const [icon, setIcon] = useState(set.icon);
   const [iconOpen, setIconOpen] = useState(false);
@@ -31,7 +32,7 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState<Map<string, VocabProgress>>(new Map());
   const [importOpen, setImportOpen] = useState(false);
-  const [mode, setMode] = useState<StudyMode | null>(null);
+  const [mode, setMode] = useState<StudyMode | null>(reviewCardIds?.length ? 'cards' : null);
   const [wizardCards, setWizardCards] = useState<VocabCard[] | null>(null);
 
   const loadCards = async () => {
@@ -89,6 +90,7 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
   };
 
   const needingImage = cardsNeedingImage(cards);
+  const studyCards = reviewCardIds ? cards.filter((card) => reviewCardIds.includes(card.id)) : cards;
 
   const handleImageSaved = (cardId: string, url: string) => {
     setCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, image_url: url } : c)));
@@ -148,13 +150,13 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
         <ModeTabs
           active={mode}
           onChange={setMode}
-          disabledModes={cards.length === 0 ? MODE_TABS.filter((b) => b.mode !== 'lesson').map((b) => b.mode) : []}
+          disabledModes={studyCards.length === 0 ? MODE_TABS.filter((b) => b.mode !== 'lesson').map((b) => b.mode) : []}
         />
         <div key={mode} className="anim-fade-up flex flex-1 flex-col">
-          {mode === 'cards' && <FlashcardMode cards={cards} userId={userId} onBack={close} />}
-          {mode === 'learn' && <LearnMode cards={cards} userId={userId} onBack={close} />}
-          {mode === 'match' && <MatchMode cards={cards} onBack={close} />}
-          {mode === 'test' && <TestMode cards={cards} onBack={close} />}
+          {mode === 'cards' && <FlashcardMode cards={studyCards} userId={userId} onBack={close} />}
+          {mode === 'learn' && <LearnMode cards={studyCards} userId={userId} onBack={close} />}
+          {mode === 'match' && <MatchMode cards={studyCards} onBack={close} />}
+          {mode === 'test' && <TestMode cards={studyCards} onBack={close} />}
           {mode === 'lesson' && (
             <LessonMode set={{ ...set, lesson }} onBack={close} onLessonUpdated={setLesson} />
           )}
