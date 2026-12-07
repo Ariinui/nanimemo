@@ -18,6 +18,7 @@ interface SetSummary {
   newCards: number;
   mastered: number;
   nextReviewAt: number | null;
+  dueCardIds: string[];
 }
 
 const INTERVAL_DAYS: Record<number, number> = { 1: 1, 2: 3, 3: 7, 4: 14, 5: 30 };
@@ -64,19 +65,24 @@ export default function RevisionDashboard({ userId, onBack, onOpenSet }: Revisio
             let newCards = 0;
             let mastered = 0;
             let nextReviewAt: number | null = null;
+            const dueCardIds: string[] = [];
             for (const card of cards) {
               const progress = progressMap.get(card.id);
               if (!progress) {
                 due++;
                 newCards++;
+                dueCardIds.push(card.id);
                 continue;
               }
               if (progress.box >= 4) mastered++;
               const dueAt = reviewAt(progress);
-              if (!Number.isFinite(dueAt) || dueAt <= now) due++;
+              if (!Number.isFinite(dueAt) || dueAt <= now) {
+                due++;
+                dueCardIds.push(card.id);
+              }
               else if (nextReviewAt === null || dueAt < nextReviewAt) nextReviewAt = dueAt;
             }
-            return { set, total: cards.length, due, newCards, mastered, nextReviewAt };
+            return { set, total: cards.length, due, newCards, mastered, nextReviewAt, dueCardIds };
           }),
         );
         if (!cancelled) setSummaries(rows.filter((row) => row.total > 0).sort((a, b) => b.due - a.due));
@@ -189,8 +195,8 @@ export default function RevisionDashboard({ userId, onBack, onOpenSet }: Revisio
                   <div className="h-full rounded-full bg-brand-gradient" style={{ width: `${row.total ? (row.mastered / row.total) * 100 : 0}%` }} />
                 </div>
               </div>
-              <Button size="sm" className="shrink-0" onClick={() => onOpenSet(row.set)}>
-                <BookOpen className="mr-1.5 h-4 w-4" /> Ouvrir
+              <Button size="sm" className="shrink-0" onClick={() => onOpenSet(row.set, row.dueCardIds)}>
+                <BookOpen className="mr-1.5 h-4 w-4" /> {row.due > 0 ? 'Réviser' : 'Ouvrir'}
               </Button>
             </section>
           ))}
