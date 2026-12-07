@@ -20,7 +20,7 @@ interface SetSummary {
   nextReviewAt: number | null;
 }
 
-const INTERVAL_DAYS: Record<number, number> = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
+const INTERVAL_DAYS: Record<number, number> = { 1: 1, 2: 3, 3: 7, 4: 14, 5: 30 };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function reviewAt(progress: VocabProgress): number {
@@ -46,6 +46,7 @@ export default function RevisionDashboard({ userId, onBack, onOpenSet }: Revisio
   const [summaries, setSummaries] = useState<SetSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +88,7 @@ export default function RevisionDashboard({ userId, onBack, onOpenSet }: Revisio
     };
     void load();
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [userId, reloadKey]);
 
   const totals = useMemo(() => summaries.reduce(
     (acc, row) => ({
@@ -123,7 +124,7 @@ export default function RevisionDashboard({ userId, onBack, onOpenSet }: Revisio
         ) : error ? (
           <div className="space-y-3">
             <p className="text-sm text-destructive">{error}</p>
-            <Button variant="outline" onClick={() => window.location.reload()}>Réessayer</Button>
+            <Button variant="outline" onClick={() => setReloadKey((key) => key + 1)}>Réessayer</Button>
           </div>
         ) : (
           <>
@@ -197,7 +198,7 @@ export default function RevisionDashboard({ userId, onBack, onOpenSet }: Revisio
       )}
       <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
         <Clock3 className="mt-0.5 h-4 w-4 shrink-0" />
-        Les échéances sont estimées à partir du niveau de maîtrise actuel : 1 jour, 3 jours, 7 jours puis 14 jours. Les cartes jamais étudiées sont proposées immédiatement.
+        Les échéances sont estimées à partir du niveau de maîtrise actuel : 1, 3, 7, 14 puis 30 jours. Les cartes jamais étudiées sont proposées immédiatement.
       </p>
       <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
