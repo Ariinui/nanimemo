@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Bot, BookOpen, CalendarClock, CheckCircle2, Flame, LoaderCircle, RefreshCw, Sparkles, Target } from 'lucide-react';
+import { ArrowLeft, Bot, BookOpen, CalendarClock, CheckCircle2, LoaderCircle, RefreshCw, Sparkles, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SetIcon from '@/components/set/SetIcon';
 import CoachMode from '@/components/CoachMode';
