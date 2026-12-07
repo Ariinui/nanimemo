@@ -34,7 +34,7 @@ const TABS: { id: Tab; label: string; icon: typeof MessageCircle }[] = [
 ];
 
 const VOICE_KEY = 'nanimemo_coach_voice';
-const SUGGESTIONS = ['Explique-moi les points difficiles', 'Donne-moi des exemples', 'Interroge-moi sur ce set'];
+const SUGGESTIONS = ['Identifie mes trois priorités', 'Explique-moi mes notions les plus fragiles', 'Interroge-moi sur mes points faibles'];
 
 interface CoachModeProps {
   title: string;
@@ -43,9 +43,9 @@ interface CoachModeProps {
   onBack: () => void;
 }
 
-export default function CoachMode({ title, cards, lesson, onBack }: CoachModeProps) {
+export default function CoachMode({ title, cards, lesson, onBack, contextNote }: CoachModeProps) {
   const [tab, setTab] = useState<Tab>('chat');
-  const context = useMemo(() => buildCoachContext(title, cards, lesson), [title, cards, lesson]);
+  const context = useMemo(() => buildCoachContext(title, cards, lesson, contextNote), [title, cards, lesson, contextNote]);
   const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_KEY) === '1');
 
   useEffect(() => () => stopSpeaking(), []);
