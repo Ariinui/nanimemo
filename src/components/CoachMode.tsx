@@ -41,6 +41,7 @@ interface CoachModeProps {
   cards: VocabCard[];
   lesson: SetLesson | null;
   onBack: () => void;
+  contextNote?: string;
 }
 
 export default function CoachMode({ title, cards, lesson, onBack, contextNote }: CoachModeProps) {
