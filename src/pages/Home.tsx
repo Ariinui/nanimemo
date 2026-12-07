@@ -1,6 +1,6 @@
 import StreakBar from '@/components/study/StreakBar';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BookOpen, BrainCircuit, LoaderCircle, Plus } from 'lucide-react';
+import { ArrowLeft, BookOpen, BrainCircuit, CalendarClock, LoaderCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,6 +50,7 @@ type HomeEntry =
 interface HomeProps {
   userId: string;
   onOpenSet: (set: VocabSet) => void;
+  onOpenRevisions: () => void;
   openFolder: FolderId | null;
   onOpenFolderChange: (folder: FolderId | null) => void;
 }
@@ -57,6 +58,7 @@ interface HomeProps {
 export default function Home({
   userId,
   onOpenSet,
+  onOpenRevisions,
   openFolder,
   onOpenFolderChange,
 }: HomeProps) {
@@ -173,6 +175,10 @@ export default function Home({
           <span className="text-brand-gradient truncate">nanimemo</span>
         </h1>
         <div className="flex shrink-0 gap-2">
+          <Button variant="outline" className="h-11 px-3" onClick={onOpenRevisions}>
+            <CalendarClock className="h-4 w-4" />
+            Révisions
+          </Button>
           <Button className="h-11 px-3.5" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
             Nouveau set
