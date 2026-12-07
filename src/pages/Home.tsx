@@ -176,8 +176,8 @@ export default function Home({
         </h1>
         <div className="flex shrink-0 gap-2">
           <Button variant="outline" className="h-11 px-3" onClick={onOpenCoach}>
-            <CalendarClock className="h-4 w-4" />
-            Révisions
+            <Bot className="h-4 w-4" />
+            Coach IA
           </Button>
           <Button className="h-11 px-3.5" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
