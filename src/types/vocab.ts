@@ -37,7 +37,7 @@ export interface CardWithProgress extends VocabCard {
   progress: VocabProgress | null;
 }
 
-export type StudyMode = 'cards' | 'learn' | 'test' | 'match' | 'lesson' | 'coach';
+export type StudyMode = 'cards' | 'learn' | 'test' | 'match' | 'lesson' | 'coach' | 'errors';
 
 export interface LessonTable {
   headers: string[];

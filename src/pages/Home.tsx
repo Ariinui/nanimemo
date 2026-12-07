@@ -1,3 +1,4 @@
+import StreakBar from '@/components/study/StreakBar';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, BrainCircuit, LoaderCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -178,6 +179,8 @@ export default function Home({
           </Button>
         </div>
       </div>
+
+      <StreakBar />
 
       {loading ? (
         <div className="flex justify-center py-16">

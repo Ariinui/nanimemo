@@ -71,6 +71,8 @@ export function sessionFor(daysLeft: number, date: string): EvalSession {
     return { daysLeft, date, mode: 'test', title: 'Test blanc', hint: 'Fais le Test comme le jour J pour repérer ce qui reste fragile.' };
   if (daysLeft === 2)
     return { daysLeft, date, mode: 'coach', title: 'Quiz surprise avec le coach', hint: 'Le coach te pose des questions que tu n’as jamais vues.' };
+  if (daysLeft === 3)
+    return { daysLeft, date, mode: 'errors', title: 'Rattraper mes erreurs', hint: 'Retravaille les termes que tu rates le plus.' };
   if (daysLeft % 2 === 1)
     return { daysLeft, date, mode: 'cards', title: 'Découvrir et relire', hint: 'Parcours les cartes et note-les honnêtement.' };
   return { daysLeft, date, mode: 'learn', title: 'Apprendre', hint: 'Le mode Apprendre cible d’abord les termes que tu rates.' };

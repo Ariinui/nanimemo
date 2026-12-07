@@ -1,3 +1,4 @@
+import { recordAnswer } from '@/lib/streak';
 import { useEffect, useRef, useState } from 'react';
 import { PartyPopper, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,7 @@ export default function MatchMode({ cards, onBack }: MatchModeProps) {
 
     const first = tiles.find((t) => t.key === selected)!;
     if (first.cardId === tile.cardId) {
+      recordAnswer(true);
       playCorrectSound();
       const nextSolved = new Set(solved);
       nextSolved.add(first.key);
@@ -118,6 +120,7 @@ export default function MatchMode({ cards, onBack }: MatchModeProps) {
         }
       }
     } else {
+      recordAnswer(false);
       playWrongSound();
       setShaking(new Set([first.key, tile.key]));
       setTimeout(() => setShaking(new Set()), 400);

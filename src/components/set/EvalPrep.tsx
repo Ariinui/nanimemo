@@ -22,6 +22,7 @@ const MODE_LABEL: Record<StudyMode, string> = {
   test: 'Test',
   lesson: 'Leçon',
   coach: 'Coach IA',
+  errors: 'Mes erreurs',
 };
 
 interface EvalPrepProps {

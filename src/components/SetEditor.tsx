@@ -7,6 +7,7 @@ import TestMode from '@/components/TestMode';
 import MatchMode from '@/components/MatchMode';
 import LessonMode from '@/components/LessonMode';
 import CoachMode from '@/components/CoachMode';
+import ErrorsMode from '@/components/ErrorsMode';
 import ImageWizard from '@/components/ImageWizard';
 import SetOverview from '@/components/set/SetOverview';
 import IconDialog from '@/components/set/IconDialog';
@@ -130,6 +131,14 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
 
   if (mode === 'coach') {
     return <CoachMode title={set.title} cards={cards} lesson={lesson} onBack={() => setMode(null)} />;
+  }
+
+  if (mode === 'errors') {
+    return (
+      <div className="flex flex-1 flex-col">
+        <ErrorsMode cards={cards} progress={progress} userId={userId} onBack={() => setMode(null)} />
+      </div>
+    );
   }
 
   if (mode) {

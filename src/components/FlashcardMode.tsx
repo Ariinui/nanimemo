@@ -1,3 +1,4 @@
+import { recordAnswer } from '@/lib/streak';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -107,6 +108,7 @@ export default function FlashcardMode({ cards, userId, onBack }: FlashcardModePr
       last_seen_at: new Date().toISOString(),
     });
     void upsertProgress(userId, current.id, patch);
+    recordAnswer(isGood);
 
     goTo(index + 1);
   };

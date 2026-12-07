@@ -1,3 +1,4 @@
+import { recordAnswer } from '@/lib/streak';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, X, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -137,6 +138,7 @@ export default function LearnMode({ cards, userId, onBack }: LearnModeProps) {
     });
 
     setFeedback(correct ? 'correct' : 'wrong');
+    recordAnswer(correct);
     if (correct) playCorrectSound(); else playWrongSound();
 
     setTimeout(() => {

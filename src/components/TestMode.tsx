@@ -1,3 +1,4 @@
+import { recordAnswer } from '@/lib/streak';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Clock, RotateCcw, Settings2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -103,6 +104,7 @@ export default function TestMode({ cards, onBack }: TestModeProps) {
     const question = session[index];
     const correct = isAnswerCorrect(question, raw);
     setAnswers((prev) => ({ ...prev, [index]: { correct, given: String(raw) } }));
+    recordAnswer(correct);
     if (correct) playCorrectSound(); else playWrongSound();
   };
 

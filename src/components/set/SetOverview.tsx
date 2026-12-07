@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   FileCheck2,
+  Flame,
   ImageMinus,
   ImagePlus,
   Layers,
@@ -29,6 +30,7 @@ import ProgressSummary from '@/components/set/ProgressSummary';
 import ReviewPreview from '@/components/set/ReviewPreview';
 import TermCard from '@/components/set/TermCard';
 import { formatCreatedFr } from '@/lib/relativeTime';
+import { errorCards } from '@/lib/errors';
 import { cardStatus, countProgress, isTahitianSetTitle, loadStarred, saveStarred, type CardStatus } from '@/lib/setProgress';
 import type { StudyMode, VocabCard, VocabProgress, VocabSet } from '@/types/vocab';
 
@@ -38,6 +40,7 @@ const MODES: { mode: StudyMode; label: string; icon: typeof Layers; color: strin
   { mode: 'test', label: 'Test', icon: FileCheck2, color: 'text-emerald-400' },
   { mode: 'match', label: 'Associer', icon: Shuffle, color: 'text-amber-400' },
   { mode: 'lesson', label: 'Leçon', icon: BookOpen, color: 'text-rose-400' },
+  { mode: 'errors', label: 'Mes erreurs', icon: Flame, color: 'text-orange-400' },
   { mode: 'coach', label: 'Coach IA', icon: Bot, color: 'text-cyan-400' },
 ];
 
@@ -165,6 +168,7 @@ export default function SetOverview({
 
   const closeMenu = () => setMenu(null);
   const hasCards = cards.length > 0;
+  const errorCount = useMemo(() => errorCards(cards, progress).length, [cards, progress]);
   const createdLabel = formatCreatedFr(set.created_at);
 
   const renderCard = (card: VocabCard) => (
@@ -264,13 +268,16 @@ export default function SetOverview({
                 key={mode}
                 type="button"
                 onClick={() => onOpenMode(mode)}
-                disabled={mode !== 'lesson' && !(mode === 'coach' && set.lesson) && !hasCards}
+                disabled={(mode !== 'lesson' && !(mode === 'coach' && set.lesson) && !hasCards) || (mode === 'errors' && errorCount === 0)}
                 className="flex min-h-[3.75rem] w-full items-center gap-4 rounded-2xl border bg-card px-4 text-left transition-all hover:border-primary/40 active:scale-[0.99] disabled:opacity-40"
               >
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/5">
                   <Icon className={`h-7 w-7 ${color}`} />
                 </span>
                 <span className="text-lg font-semibold">{label}</span>
+                {mode === 'errors' && (
+                  <span className="ml-auto rounded-full bg-orange-400/15 px-2.5 py-0.5 text-sm font-semibold text-orange-400">{errorCount}</span>
+                )}
               </button>
             ))}
           </nav>

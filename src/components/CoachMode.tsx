@@ -22,6 +22,7 @@ import {
   type CoachQuizQuestion,
 } from '@/lib/coach';
 import { playCorrectSound, playWrongSound } from '@/lib/sound';
+import { recordAnswer } from '@/lib/streak';
 import type { SetLesson, VocabCard } from '@/types/vocab';
 
 type Tab = 'chat' | 'quiz' | 'sheet';
@@ -466,6 +467,7 @@ function QuizPane({ context }: { context: Ctx }) {
   const choose = (i: number) => {
     if (answered) return;
     setPicked(i);
+    recordAnswer(i === q.answer);
     if (i === q.answer) {
       setScore((s) => s + 1);
       playCorrectSound();
