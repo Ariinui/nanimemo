@@ -6,6 +6,7 @@ import LearnMode from '@/components/LearnMode';
 import TestMode from '@/components/TestMode';
 import MatchMode from '@/components/MatchMode';
 import LessonMode from '@/components/LessonMode';
+import CoachMode from '@/components/CoachMode';
 import ImageWizard from '@/components/ImageWizard';
 import SetOverview from '@/components/set/SetOverview';
 import IconDialog from '@/components/set/IconDialog';
@@ -126,6 +127,10 @@ export default function SetEditor({ set, userId, onBack }: SetEditorProps) {
       toast.error('La suppression du set a échoué.');
     }
   };
+
+  if (mode === 'coach') {
+    return <CoachMode title={set.title} cards={cards} lesson={lesson} onBack={() => setMode(null)} />;
+  }
 
   if (mode) {
     const close = () => setMode(null);

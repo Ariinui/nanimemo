@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  Bot,
   Brain,
   BrainCircuit,
   Check,
@@ -36,6 +37,7 @@ const MODES: { mode: StudyMode; label: string; icon: typeof Layers; color: strin
   { mode: 'test', label: 'Test', icon: FileCheck2, color: 'text-emerald-400' },
   { mode: 'match', label: 'Associer', icon: Shuffle, color: 'text-amber-400' },
   { mode: 'lesson', label: 'Leçon', icon: BookOpen, color: 'text-rose-400' },
+  { mode: 'coach', label: 'Coach IA', icon: Bot, color: 'text-cyan-400' },
 ];
 
 // Regroupement « Vos stats » : un bloc par état, chacun avec son message d'encouragement
@@ -259,7 +261,7 @@ export default function SetOverview({
                 key={mode}
                 type="button"
                 onClick={() => onOpenMode(mode)}
-                disabled={mode !== 'lesson' && !hasCards}
+                disabled={mode !== 'lesson' && !(mode === 'coach' && set.lesson) && !hasCards}
                 className="flex min-h-[3.75rem] w-full items-center gap-4 rounded-2xl border bg-card px-4 text-left transition-all hover:border-primary/40 active:scale-[0.99] disabled:opacity-40"
               >
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/5">
