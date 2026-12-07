@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, CalendarClock, CheckCircle2, Clock3, LoaderCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2, Clock3, LoaderCircle, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SetIcon from '@/components/set/SetIcon';
 import { fetchCards, fetchProgress, fetchSets } from '@/lib/vocabApi';
