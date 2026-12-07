@@ -32,7 +32,7 @@ export default function SetEditor({ set, userId, onBack, reviewCardIds }: SetEdi
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState<Map<string, VocabProgress>>(new Map());
   const [importOpen, setImportOpen] = useState(false);
-  const [mode, setMode] = useState<StudyMode | null>(reviewCardIds?.length ? 'cards' : null);
+  const [mode, setMode] = useState<StudyMode | null>(null);
   const [wizardCards, setWizardCards] = useState<VocabCard[] | null>(null);
 
   const loadCards = async () => {
@@ -51,6 +51,10 @@ export default function SetEditor({ set, userId, onBack, reviewCardIds }: SetEdi
     void loadCards();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [set.id]);
+
+  useEffect(() => {
+    if (!loading && reviewCardIds?.length) setMode('cards');
+  }, [loading, reviewCardIds]);
 
   // Progression (Pas encore étudiée / En cours / Maîtrisés) : rechargée à chaque retour sur la page du set
   useEffect(() => {
