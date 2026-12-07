@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SetIcon from '@/components/set/SetIcon';
+import EvalPrep from '@/components/set/EvalPrep';
 import PreviewCarousel from '@/components/set/PreviewCarousel';
 import ProgressSummary from '@/components/set/ProgressSummary';
 import ReviewPreview from '@/components/set/ReviewPreview';
@@ -255,7 +256,9 @@ export default function SetOverview({
             {cards.length} terme{cards.length !== 1 ? 's' : ''}
           </p>
 
-          <nav className="mt-6 space-y-2.5" aria-label="Modes d'étude">
+          <EvalPrep setId={set.id} onOpenMode={onOpenMode} />
+
+          <nav className="mt-4 space-y-2.5" aria-label="Modes d'étude">
             {MODES.map(({ mode, label, icon: Icon, color }) => (
               <button
                 key={mode}

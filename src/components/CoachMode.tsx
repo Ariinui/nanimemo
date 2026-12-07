@@ -6,6 +6,10 @@ import StudyTopBar from '@/components/study/StudyTopBar';
 import {
   buildCoachContext,
   coachChat,
+  frenchVoices,
+  savedVoiceName,
+  saveVoiceName,
+  pickVoice,
   coachQuiz,
   coachSheet,
   getRecognition,
@@ -73,6 +77,8 @@ export default function CoachMode({ title, cards, lesson, onBack }: CoachModePro
         <p className="truncate text-sm font-semibold">Coach IA · {title}</p>
       </StudyTopBar>
 
+      {voice && <VoicePicker />}
+
       <div className="flex shrink-0 gap-1 rounded-2xl border bg-card p-1">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
@@ -99,6 +105,46 @@ export default function CoachMode({ title, cards, lesson, onBack }: CoachModePro
 }
 
 type Ctx = ReturnType<typeof buildCoachContext>;
+
+function VoicePicker() {
+  const [voices, setVoices] = useState(() => frenchVoices());
+  const [name, setName] = useState(() => savedVoiceName() || pickVoice()?.name || '');
+
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return;
+    const refresh = () => setVoices(frenchVoices());
+    window.speechSynthesis.addEventListener('voiceschanged', refresh);
+    refresh();
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', refresh);
+  }, []);
+
+  if (voices.length === 0) {
+    return <p className="shrink-0 text-xs text-muted-foreground">Aucune voix française trouvée sur cet appareil : installe-en une dans les réglages « Synthèse vocale » d’Android.</p>;
+  }
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <select
+        value={name}
+        onChange={(e) => {
+          setName(e.target.value);
+          saveVoiceName(e.target.value);
+        }}
+        aria-label="Voix du coach"
+        className="h-11 min-w-0 flex-1 rounded-xl border bg-card px-3 text-sm outline-none focus:border-primary"
+      >
+        {voices.map((v) => (
+          <option key={v.name} value={v.name}>
+            {v.name}
+            {v.localService ? '' : ' (réseau)'}
+          </option>
+        ))}
+      </select>
+      <Button type="button" variant="outline" className="h-11 shrink-0 rounded-xl px-3 text-sm" onClick={() => speak('Bonjour ! Je suis ton coach. On révise ensemble ?')}>
+        Écouter
+      </Button>
+    </div>
+  );
+}
 
 type Phase = 'listening' | 'thinking' | 'speaking';
 const PHASE_LABEL: Record<Phase, string> = {

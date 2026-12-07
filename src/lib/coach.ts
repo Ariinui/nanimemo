@@ -106,6 +106,41 @@ function chunks(text: string): string[] {
   return out;
 }
 
+const VOICE_NAME_KEY = 'nanimemo_coach_voice_name';
+
+export function frenchVoices(): SpeechSynthesisVoice[] {
+  if (!('speechSynthesis' in window)) return [];
+  return window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('fr'));
+}
+
+function voiceScore(v: SpeechSynthesisVoice): number {
+  let score = 0;
+  if (/natural|neural|online|enhanced|premium|wavenet|studio|siri/i.test(v.name)) score += 50;
+  if (/google/i.test(v.name)) score += 20;
+  if (!v.localService) score += 10; // voix « réseau » : en général plus naturelles
+  if (/compact|espeak|robot/i.test(v.name)) score -= 30;
+  if (v.lang.toLowerCase() === 'fr-fr') score += 5;
+  return score;
+}
+
+/** Voix choisie par l'utilisateur, sinon la plus naturelle disponible sur l'appareil. */
+export function pickVoice(): SpeechSynthesisVoice | null {
+  const list = frenchVoices();
+  if (list.length === 0) return null;
+  const saved = localStorage.getItem(VOICE_NAME_KEY);
+  const chosen = saved ? list.find((v) => v.name === saved) : undefined;
+  return chosen ?? [...list].sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+}
+
+export function savedVoiceName(): string {
+  return localStorage.getItem(VOICE_NAME_KEY) ?? '';
+}
+
+export function saveVoiceName(name: string): void {
+  if (name) localStorage.setItem(VOICE_NAME_KEY, name);
+  else localStorage.removeItem(VOICE_NAME_KEY);
+}
+
 let speakToken = 0;
 
 /** Lit le texte à voix haute ; la promesse se résout à la fin (ou si on coupe la parole). */
@@ -120,7 +155,9 @@ export function speakAsync(text: string): Promise<void> {
     const next = () => {
       if (token !== speakToken || i >= list.length) return resolve();
       const u = new SpeechSynthesisUtterance(list[i++]);
-      u.lang = 'fr-FR';
+      const voice = pickVoice();
+      if (voice) u.voice = voice;
+      u.lang = voice?.lang ?? 'fr-FR';
       u.onend = next;
       u.onerror = () => resolve();
       window.speechSynthesis.speak(u);
