@@ -8,7 +8,7 @@ import type { VocabCard, VocabProgress, VocabSet } from '@/types/vocab';
 interface RevisionDashboardProps {
   userId: string;
   onBack: () => void;
-  onOpenSet: (set: VocabSet) => void;
+  onOpenSet: (set: VocabSet, dueCardIds: string[]) => void;
 }
 
 interface SetSummary {
