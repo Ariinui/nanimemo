@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, FileText, ListChecks, LoaderCircle, MessageCircle, Mic, RotateCcw, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, FileText, Headphones, ListChecks, LoaderCircle, MessageCircle, Mic, RotateCcw, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import MiniMarkdown from '@/components/study/MiniMarkdown';
 import StudyTopBar from '@/components/study/StudyTopBar';
@@ -9,7 +9,10 @@ import {
   coachQuiz,
   coachSheet,
   getRecognition,
+  keepAwake,
+  listenOnce,
   speak,
+  speakAsync,
   stopSpeaking,
   type CoachMessage,
   type CoachQuizQuestion,
@@ -97,63 +100,170 @@ export default function CoachMode({ title, cards, lesson, onBack }: CoachModePro
 
 type Ctx = ReturnType<typeof buildCoachContext>;
 
+type Phase = 'listening' | 'thinking' | 'speaking';
+const PHASE_LABEL: Record<Phase, string> = {
+  listening: 'Je t’écoute… parle',
+  thinking: 'Le coach réfléchit…',
+  speaking: 'Le coach parle (touche pour couper)',
+};
+const STOP_WORDS = /^(stop|arrête|arrete|terminé|termine|c'est tout|au revoir)\b/i;
+
 function ChatPane({ context, voice }: { context: Ctx; voice: boolean }) {
   const [messages, setMessages] = useState<CoachMessage[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
+  const [handsFree, setHandsFree] = useState(false);
+  const [phase, setPhase] = useState<Phase>('listening');
   const endRef = useRef<HTMLDivElement>(null);
-  const recRef = useRef<{ stop: () => void } | null>(null);
+  const stopListenRef = useRef<(() => void) | null>(null);
+  const messagesRef = useRef<CoachMessage[]>([]);
+  const handsFreeRef = useRef(false);
+  const releaseRef = useRef<(() => void) | null>(null);
   const canListen = useMemo(() => getRecognition() !== null, []);
 
   useEffect(() => {
+    messagesRef.current = messages;
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, busy]);
 
-  useEffect(() => () => recRef.current?.stop(), []);
+  const endHandsFree = () => {
+    handsFreeRef.current = false;
+    setHandsFree(false);
+    stopListenRef.current?.();
+    stopSpeaking();
+    releaseRef.current?.();
+    releaseRef.current = null;
+  };
 
-  const send = async (text: string) => {
+  useEffect(
+    () => () => {
+      handsFreeRef.current = false;
+      stopListenRef.current?.();
+      stopSpeaking();
+      releaseRef.current?.();
+    },
+    [],
+  );
+
+  /** Envoie une question ; renvoie la réponse du coach (ou null en cas d'échec). */
+  const ask = async (text: string, speakIt: boolean): Promise<string | null> => {
     const content = text.trim();
-    if (!content || busy) return;
-    const next: CoachMessage[] = [...messages, { role: 'user', content }];
+    if (!content) return null;
+    const next: CoachMessage[] = [...messagesRef.current, { role: 'user', content }];
+    messagesRef.current = next;
     setMessages(next);
-    setInput('');
     setError('');
     setBusy(true);
     try {
       const reply = await coachChat(context, next);
-      setMessages([...next, { role: 'assistant', content: reply }]);
-      if (voice) speak(reply);
+      const withReply: CoachMessage[] = [...next, { role: 'assistant', content: reply }];
+      messagesRef.current = withReply;
+      setMessages(withReply);
+      if (speakIt) speak(reply);
+      return reply;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Le coach est indisponible.');
+      return null;
     } finally {
       setBusy(false);
     }
   };
 
-  const listen = () => {
-    const Rec = getRecognition();
-    if (!Rec) return;
+  const send = async (text: string) => {
+    if (busy || !text.trim()) return;
+    setInput('');
+    await ask(text, voice);
+  };
+
+  const listen = async () => {
     if (listening) {
-      recRef.current?.stop();
+      stopListenRef.current?.();
       return;
     }
     stopSpeaking();
-    const rec = new Rec();
-    rec.lang = 'fr-FR';
-    rec.interimResults = false;
-    rec.continuous = false;
-    rec.onresult = (e) => {
-      const said = e.results[0]?.[0]?.transcript ?? '';
-      if (said) void send(said);
-    };
-    rec.onerror = () => setError("Micro indisponible : autorise-le dans les réglages du navigateur.");
-    rec.onend = () => setListening(false);
-    recRef.current = rec;
     setListening(true);
-    rec.start();
+    const r = await listenOnce((stop) => (stopListenRef.current = stop));
+    setListening(false);
+    if (r.error === 'denied') setError('Micro refusé : autorise-le dans les réglages du navigateur.');
+    else if (r.text) void send(r.text);
   };
+
+  // Conversation mains libres : écoute → réponse → lecture → écoute…
+  const startHandsFree = async () => {
+    if (handsFreeRef.current) return;
+    handsFreeRef.current = true;
+    setHandsFree(true);
+    setError('');
+    stopSpeaking();
+    releaseRef.current = await keepAwake();
+    let silences = 0;
+    while (handsFreeRef.current) {
+      setPhase('listening');
+      const r = await listenOnce((stop) => (stopListenRef.current = stop));
+      if (!handsFreeRef.current) break;
+      if (r.error === 'denied') {
+        setError('Micro refusé : autorise-le dans les réglages du navigateur.');
+        break;
+      }
+      if (!r.text) {
+        if (++silences >= 3) {
+          setError('Je ne t’entends plus : conversation vocale arrêtée.');
+          break;
+        }
+        continue;
+      }
+      silences = 0;
+      if (STOP_WORDS.test(r.text)) break;
+      setPhase('thinking');
+      const reply = await ask(r.text, false);
+      if (!handsFreeRef.current) break;
+      if (reply === null) break;
+      setPhase('speaking');
+      await speakAsync(reply);
+    }
+    endHandsFree();
+  };
+
+  // Toucher pendant que le coach parle : il se tait et on repasse à l'écoute.
+  const interrupt = () => {
+    if (phase === 'speaking') stopSpeaking();
+  };
+
+  if (handsFree) {
+    const last = messages[messages.length - 1];
+    return (
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-3">
+        <button
+          type="button"
+          onClick={interrupt}
+          aria-label={PHASE_LABEL[phase]}
+          className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-4 rounded-2xl text-center"
+        >
+          <span
+            className={`bg-brand-gradient flex h-28 w-28 items-center justify-center rounded-full shadow-glow ${
+              phase === 'listening' ? 'animate-pulse' : ''
+            }`}
+          >
+            {phase === 'thinking' ? <LoaderCircle className="h-12 w-12 animate-spin text-white" /> : phase === 'speaking' ? <Volume2 className="h-12 w-12 text-white" /> : <Mic className="h-12 w-12 text-white" />}
+          </span>
+          <span className="text-base font-semibold" role="status" aria-live="polite">{PHASE_LABEL[phase]}</span>
+          {last && (
+            <span className="line-clamp-4 max-w-sm break-words px-2 text-sm text-muted-foreground">
+              {last.role === 'user' ? 'Toi : ' : 'Coach : '}
+              {last.content}
+            </span>
+          )}
+        </button>
+        {error && <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+        <Button variant="destructive" className="h-12 shrink-0 rounded-full px-6 text-base" onClick={endHandsFree}>
+          Arrêter la conversation
+        </Button>
+        <p className="shrink-0 text-xs text-muted-foreground">Dis « stop » pour terminer.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -161,8 +271,13 @@ function ChatPane({ context, voice }: { context: Ctx; voice: boolean }) {
         {messages.length === 0 && (
           <div className="space-y-3 pt-2">
             <p className="text-sm text-muted-foreground">
-              Pose une question sur ce set : le coach répond avec ton contenu{canListen ? ', à l’écrit ou à la voix (micro)' : ''}.
+              Pose une question sur ce set : le coach répond avec ton contenu{canListen ? ', à l’écrit ou à la voix' : ''}.
             </p>
+            {canListen && (
+              <Button className="bg-brand-gradient h-12 w-full rounded-full text-base" onClick={() => void startHandsFree()}>
+                <Headphones className="mr-2 h-5 w-5" /> Conversation vocale mains libres
+              </Button>
+            )}
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
                 <button
@@ -205,17 +320,32 @@ function ChatPane({ context, voice }: { context: Ctx; voice: boolean }) {
         }}
       >
         {canListen && (
-          <Button
-            type="button"
-            variant={listening ? 'default' : 'outline'}
-            size="icon"
-            className={`h-12 w-12 shrink-0 rounded-full ${listening ? 'animate-pulse' : ''}`}
-            onClick={listen}
-            disabled={busy}
-            aria-label={listening ? 'Arrêter le micro' : 'Parler au coach'}
-          >
-            <Mic className="h-5 w-5" />
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-12 w-12 shrink-0 rounded-full"
+              onClick={() => void startHandsFree()}
+              disabled={busy}
+              aria-label="Conversation vocale mains libres"
+              title="Conversation vocale mains libres"
+            >
+              <Headphones className="h-5 w-5" />
+            </Button>
+            <Button
+              type="button"
+              variant={listening ? 'default' : 'outline'}
+              size="icon"
+              className={`h-12 w-12 shrink-0 rounded-full ${listening ? 'animate-pulse' : ''}`}
+              onClick={() => void listen()}
+              disabled={busy}
+              aria-label={listening ? 'Arrêter le micro' : 'Dicter ma question'}
+              title="Dicter ma question"
+            >
+              <Mic className="h-5 w-5" />
+            </Button>
+          </>
         )}
         <input
           value={input}

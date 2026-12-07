@@ -71,7 +71,7 @@ type RecognitionCtor = new () => {
   interimResults: boolean;
   continuous: boolean;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e?: unknown) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -90,14 +90,95 @@ export function stripMarkdown(text: string): string {
     .trim();
 }
 
-export function speak(text: string): void {
-  if (!('speechSynthesis' in window)) return;
+// Découpe en morceaux courts : Chrome coupe les longues lectures (~15 s) sans prévenir.
+function chunks(text: string): string[] {
+  const parts = stripMarkdown(text).slice(0, 2500).match(/[^.!?;:]+[.!?;:]?/g) ?? [];
+  const out: string[] = [];
+  let cur = '';
+  for (const part of parts) {
+    if ((cur + part).length > 180 && cur) {
+      out.push(cur.trim());
+      cur = '';
+    }
+    cur += part;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+let speakToken = 0;
+
+/** Lit le texte à voix haute ; la promesse se résout à la fin (ou si on coupe la parole). */
+export function speakAsync(text: string): Promise<void> {
+  if (!('speechSynthesis' in window)) return Promise.resolve();
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(stripMarkdown(text).slice(0, 1500));
-  u.lang = 'fr-FR';
-  window.speechSynthesis.speak(u);
+  const token = ++speakToken;
+  const list = chunks(text);
+  if (list.length === 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    let i = 0;
+    const next = () => {
+      if (token !== speakToken || i >= list.length) return resolve();
+      const u = new SpeechSynthesisUtterance(list[i++]);
+      u.lang = 'fr-FR';
+      u.onend = next;
+      u.onerror = () => resolve();
+      window.speechSynthesis.speak(u);
+    };
+    next();
+  });
+}
+
+export function speak(text: string): void {
+  void speakAsync(text);
 }
 
 export function stopSpeaking(): void {
+  speakToken++;
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+export interface ListenResult {
+  text: string;
+  /** 'no-speech' = silence ; 'denied' = micro refusé ; 'other' = autre souci ; null = ok */
+  error: 'no-speech' | 'denied' | 'other' | null;
+}
+
+/** Écoute UNE phrase. `onStart` reçoit de quoi couper l'écoute. */
+export function listenOnce(onStart: (stop: () => void) => void): Promise<ListenResult> {
+  const Rec = getRecognition();
+  if (!Rec) return Promise.resolve({ text: '', error: 'other' });
+  return new Promise((resolve) => {
+    const rec = new Rec();
+    let text = '';
+    let error: ListenResult['error'] = null;
+    rec.lang = 'fr-FR';
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (e) => {
+      text = e.results[0]?.[0]?.transcript ?? '';
+    };
+    rec.onerror = (e?: unknown) => {
+      const code = (e as { error?: string } | undefined)?.error;
+      error = code === 'no-speech' || code === 'aborted' ? 'no-speech' : code === 'not-allowed' || code === 'service-not-allowed' ? 'denied' : 'other';
+    };
+    rec.onend = () => resolve({ text: text.trim(), error: text.trim() ? null : error ?? 'no-speech' });
+    onStart(() => rec.stop());
+    try {
+      rec.start();
+    } catch {
+      resolve({ text: '', error: 'other' });
+    }
+  });
+}
+
+/** Garde l'écran allumé pendant la conversation (si le navigateur le permet). */
+export async function keepAwake(): Promise<() => void> {
+  try {
+    const nav = navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
+    const lock = await nav.wakeLock?.request('screen');
+    return () => void lock?.release().catch(() => undefined);
+  } catch {
+    return () => undefined;
+  }
 }
