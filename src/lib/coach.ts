@@ -32,8 +32,9 @@ function lessonText(lesson: SetLesson | null): string | undefined {
   return text ? text.slice(0, 6000) : undefined;
 }
 
-export function buildCoachContext(title: string, cards: VocabCard[], lesson: SetLesson | null): CoachContext {
-  return { title, cards: cards.map((c) => ({ t: c.term, d: c.definition })), lesson: lessonText(lesson) };
+export function buildCoachContext(title: string, cards: VocabCard[], lesson: SetLesson | null, contextNote?: string): CoachContext {
+  const notes = [lessonText(lesson), contextNote?.trim()].filter(Boolean);
+  return { title, cards: cards.map((c) => ({ t: c.term, d: c.definition })), lesson: notes.length ? notes.join('\n\n').slice(0, 12000) : undefined };
 }
 
 async function call<T>(body: object): Promise<T> {
